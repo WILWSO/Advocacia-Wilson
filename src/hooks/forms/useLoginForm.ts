@@ -15,6 +15,7 @@ interface UseLoginFormReturn {
   showPassword: boolean;
   error: string;
   isSubmitting: boolean;
+  passwordResetSuccess: boolean;
   
   // Handlers
   setEmail: (email: string) => void;
@@ -48,6 +49,9 @@ export const useLoginForm = (): UseLoginFormReturn => {
 
   // Ruta a la que se intentó acceder antes de login
   const from = (location.state as { from?: string })?.from || '/admin';
+
+  // Viene de redefinir la contraseña: mostrar confirmación en el login
+  const passwordResetSuccess = Boolean((location.state as { passwordReset?: boolean } | null)?.passwordReset);
 
   // Redirigir automáticamente si ya está autenticado
   useEffect(() => {
@@ -106,6 +110,7 @@ export const useLoginForm = (): UseLoginFormReturn => {
     showPassword,
     error,
     isSubmitting,
+    passwordResetSuccess,
     
     // Handlers
     setEmail,

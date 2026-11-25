@@ -30,6 +30,7 @@ Sistema completo de gestão para escritório de advocacia em Palmas-TO. Inclui g
 
 ### 🔐 Sistema de Autenticación
 - Login seguro con Supabase Auth
+- Recuperación de contraseña por email (`/login` → "Esqueceu sua senha?" → `/recuperar-senha` → `/redefinir-senha`)
 - Control de acceso basado en roles (Admin, Advogado, Usuario)
 - Políticas RLS (Row Level Security) implementadas
 

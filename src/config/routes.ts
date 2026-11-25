@@ -19,6 +19,8 @@ export const ROUTES = {
   SOCIAL: '/social',
   CONTATO: '/contato',
   LOGIN: '/login',
+  FORGOT_PASSWORD: '/recuperar-senha',
+  RESET_PASSWORD: '/redefinir-senha',
   NOT_FOUND: '/404',
   
   // ==================== ADMINISTRATIVO ====================
@@ -43,6 +45,22 @@ export const ROUTES = {
     CONTACT: '#contact'
   }
 } as const;
+
+/**
+ * Pantallas de autenticación (a pantalla completa, sin Header ni Footer)
+ */
+const AUTH_ROUTES: readonly string[] = [
+  ROUTES.LOGIN,
+  ROUTES.FORGOT_PASSWORD,
+  ROUTES.RESET_PASSWORD
+];
+
+/**
+ * Helper para verificar si una ruta es una pantalla de autenticación
+ */
+export const isAuthRoute = (pathname: string): boolean => {
+  return AUTH_ROUTES.includes(pathname);
+};
 
 /**
  * Helper para verificar si una ruta pertenece al área administrativa
@@ -70,6 +88,8 @@ export const getRouteName = (pathname: string): string => {
     [ROUTES.SOCIAL]: 'Social',
     [ROUTES.CONTATO]: 'Contato',
     [ROUTES.LOGIN]: 'Login',
+    [ROUTES.FORGOT_PASSWORD]: 'Recuperar senha',
+    [ROUTES.RESET_PASSWORD]: 'Redefinir senha',
     [ROUTES.ADMIN.BASE]: 'Dashboard',
     [ROUTES.ADMIN.PROCESSOS]: 'Processos',
     [ROUTES.ADMIN.CLIENTES]: 'Clientes',

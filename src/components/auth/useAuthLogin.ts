@@ -1,7 +1,9 @@
 import { create } from 'zustand';
+import type { AuthError } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
 import { Usuario } from '../../types/usuario';
 import { DB_TABLES } from '../../config/database';
+import { ROUTES } from '../../config/routes';
 
 interface AuthState {
   isAuthenticated: boolean;
@@ -14,6 +16,7 @@ interface AuthState {
   signIn: (email: string, password: string) => Promise<{ data: any; error: any }>;
   signUp: (email: string, password: string) => Promise<{ data: any; error: any }>;
   resetPassword: (email: string) => Promise<{ data: any; error: any }>;
+  updatePassword: (password: string) => Promise<{ error: AuthError | null }>;
   checkAuth: () => Promise<void>;
 }
 
@@ -79,8 +82,18 @@ export const useAuthLogin = create<AuthState>((set, get) => ({
   },
   
   resetPassword: async (email: string) => {
-    const { data, error } = await supabase.auth.resetPasswordForEmail(email);
+    // El enlace del email vuelve a la pantalla de nueva contraseña de esta app.
+    // La URL debe estar autorizada en Supabase > Authentication > URL Configuration.
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}${ROUTES.RESET_PASSWORD}`
+    });
     return { data, error };
+  },
+  
+  updatePassword: async (password: string) => {
+    // Requiere la sesión de recuperación creada al abrir el enlace del email
+    const { error } = await supabase.auth.updateUser({ password });
+    return { error };
   },
   
   logout: async () => {
@@ -146,5 +159,9 @@ supabase.auth.onAuthStateChange((event, session) => {
     useAuthLogin.setState({ isAuthenticated: false, user: null, isLoading: false });
   } else if (event === 'SIGNED_IN' && session?.user) {
     useAuthLogin.getState().checkAuth();
+  } else if (event === 'PASSWORD_RECOVERY' && window.location.pathname !== ROUTES.RESET_PASSWORD) {
+    // El enlace del email puede aterrizar en otra ruta (p. ej. el Site URL de Supabase si la URL
+    // de redirección no está autorizada): llevar siempre al usuario a definir la nueva contraseña
+    window.location.replace(ROUTES.RESET_PASSWORD);
   }
 });

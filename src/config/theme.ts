@@ -313,6 +313,24 @@ export const AUTH_CLASSES = {
 } as const;
 
 /**
+ * Clases para las pantallas de autenticación (login, recuperar y redefinir contraseña)
+ * ✅ SSoT: Mantiene consistentes los formularios de LoginPage, ForgotPasswordPage y ResetPasswordPage
+ */
+export const AUTH_PAGE_CLASSES = {
+  label: 'block text-sm font-medium text-neutral-700 mb-2',
+  inputIcon: 'absolute left-3 top-1/2 -translate-y-1/2 text-primary-400',
+  input: 'w-full pl-10 pr-4 py-3 bg-white border-2 border-neutral-300 rounded-lg text-neutral-900 placeholder:text-primary-400 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white disabled:bg-neutral-100 disabled:border-neutral-200 transition-all',
+  inputWithToggle: 'w-full pl-10 pr-12 py-3 bg-white border-2 border-neutral-300 rounded-lg text-neutral-900 placeholder:text-primary-400 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white disabled:bg-neutral-100 disabled:border-neutral-200 transition-all',
+  toggleButton: 'absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 transition-colors',
+  submitButton: 'w-full py-3 bg-primary-800 text-white rounded-lg font-semibold hover:bg-primary-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:bg-neutral-300 transition-all duration-200 flex items-center justify-center gap-2',
+  secondaryButton: 'w-full py-3 bg-white text-primary-800 border-2 border-primary-800 rounded-lg font-semibold hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-white transition-all duration-200 flex items-center justify-center gap-2',
+  textLink: 'text-sm font-medium text-primary-700 hover:text-primary-900 hover:underline transition-colors',
+  errorBox: 'flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm',
+  successBox: 'flex items-start gap-2 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm',
+  backLink: 'inline-block text-sm text-white/90 hover:text-white font-medium transition-colors backdrop-blur-sm bg-white/10 px-4 py-2 rounded-lg hover:bg-white/20',
+} as const;
+
+/**
  * Tamaños de iconos responsivos
  * ✅ SSoT: Tamaños consistentes para iconos en breakpoints móviles
  */

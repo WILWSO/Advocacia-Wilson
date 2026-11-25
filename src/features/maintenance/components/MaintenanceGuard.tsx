@@ -11,6 +11,7 @@ import { useLocation } from 'react-router-dom';
 import { useMaintenanceMode } from '../hooks/useMaintenanceMode';
 import { MaintenanceScreen } from './MaintenanceScreen';
 import { MAINTENANCE_CONFIG } from '../config/maintenance.config';
+import { ROUTES } from '../../../config/routes';
 import type { MaintenanceGuardProps } from '../types/maintenance.types';
 
 /**
@@ -78,6 +79,8 @@ export const MaintenanceGuard: React.FC<MaintenanceGuardProps> = ({
   const isPublicRoute = 
     location.pathname === '/' ||
     location.pathname === '/login' ||
+    location.pathname === ROUTES.FORGOT_PASSWORD ||
+    location.pathname === ROUTES.RESET_PASSWORD ||
     location.pathname === '/nossa-historia' ||
     location.pathname === '/areas-de-atuacao' ||
     location.pathname === '/equipe' ||

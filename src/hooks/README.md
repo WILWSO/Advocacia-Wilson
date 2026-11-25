@@ -62,7 +62,9 @@ const { comentarios, submitComment } = useComments(postId)
 | `useUsuarioForm.ts` | 406 | Formulario de usuarios (incluye upload de foto de perfil) |
 | `useClienteForm.ts` | 179 | Formulario de clientes |
 | `usePostForm.ts` | 109 | Formulario de posts sociales |
-| `useLoginForm.ts` | 109 | Formulario de login |
+| `useLoginForm.ts` | 118 | Formulario de login |
+| `useForgotPasswordForm.ts` | 90 | Formulario de recuperación de contraseña (envío del email con el enlace) |
+| `useResetPasswordForm.ts` | 114 | Formulario de nueva contraseña (llegada desde el enlace del email) |
 
 **Ejemplo de uso:**
 ```tsx

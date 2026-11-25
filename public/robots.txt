@@ -17,6 +17,8 @@ Allow: /
 User-agent: *
 Disallow: /admin
 Disallow: /login
+Disallow: /recuperar-senha
+Disallow: /redefinir-senha
 
 # Páginas permitidas explícitamente (buenas para SEO)
 Allow: /

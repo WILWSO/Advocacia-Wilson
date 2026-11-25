@@ -9,6 +9,7 @@ import WhatsAppButton from './components/shared/buttons/WhatsAppButton';
 import SkipLinks from './components/layout/SkipLinks';
 import { PageLoader } from './components/shared/LoadingFallback';
 import { cn } from './utils/cn';
+import { ROUTES, isAuthRoute } from './config/routes';
 import { MaintenanceGuard, MaintenanceBadge, useMaintenanceMode } from './features/maintenance';
 
 // Lazy load TODAS las páginas para optimizar bundle inicial
@@ -21,6 +22,8 @@ const ContactPage = lazy(() => import('./pages/ContactPage'));
 const SocialPublicPage = lazy(() => import('./pages/SocialPublicPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 
 // Páginas administrativas
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -36,9 +39,9 @@ const DemoSSoTPage = lazy(() => import('./pages/DemoSSoTPage'));
 function App() {
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
-  const isLoginRoute = location.pathname === '/login';
+  const isAuthScreen = isAuthRoute(location.pathname);
   const isSocialRoute = location.pathname === '/social';
-  const shouldHideHeader = isAdminRoute || isLoginRoute;
+  const shouldHideHeader = isAdminRoute || isAuthScreen;
 
   // Check maintenance mode status
   const { isMaintenanceMode, isDevAccess } = useMaintenanceMode();
@@ -86,6 +89,8 @@ function App() {
             <Route path="/contato" element={<ContactPage />} />
             <Route path="/social" element={<SocialPublicPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
+            <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
             
             {/* 🆕 Página de demonstração SSoT */}
             <Route path="/demo-ssot" element={<DemoSSoTPage />} />
