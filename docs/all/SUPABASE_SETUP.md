@@ -88,7 +88,7 @@ Para que funcione em cada ambiente, configure no painel do Supabase:
 
 1. **Authentication > URL Configuration > Redirect URLs**: adicione `https://SEU-DOMINIO/redefinir-senha` (e a URL local de desenvolvimento). Sem isso o Supabase redireciona para a **Site URL**; a aplicação leva o usuário até `/redefinir-senha` mesmo assim, mas a **Site URL** precisa ser o domínio real (não `localhost`).
 2. **Authentication > Emails > SMTP Settings**: o SMTP padrão do Supabase é apenas para testes — só entrega para endereços que são membros da equipe da organização no Supabase (os demais falham com `Email address not authorized`) e tem limite de cerca de 2 emails por hora. Para que usuários reais (ex.: `wil.oliv.advogados@gmail.com`) recebam o email, configure um SMTP próprio.
-3. **Authentication > Emails > Templates > Reset Password**: traduza o assunto e o texto para português mantendo o link `{{ .ConfirmationURL }}`.
+3. **Authentication > Emails > Templates > Reset Password**: traduza o assunto e o texto para português mantendo o link `{{ .ConfirmationURL }}`. O modelo pronto está em `supabase/templates/recovery.html` (assunto sugerido: `Redefinir sua senha - Santos & Nascimento Advogados`); basta colar o conteúdo.
 4. O Supabase permite um novo email de recuperação por usuário a cada 60 segundos (a tela já aguarda esse tempo antes de permitir o reenvio).
 
 ### 5. Criar Usuários com Passwords

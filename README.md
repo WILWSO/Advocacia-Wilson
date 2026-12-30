@@ -18,6 +18,7 @@ Sistema completo de gestão para escritório de advocacia em Palmas-TO. Inclui g
 - [Tecnologías](#-tecnologías)
 - [Requisitos](#-requisitos)
 - [Instalación](#-instalación)
+- [Desarrollo local con Docker](#-desarrollo-local-con-docker)
 - [Configuración](#-configuración)
 - [Deploy](#-deploy)
 - [Estructura del Proyecto](#-estructura-del-proyecto)
@@ -158,6 +159,42 @@ npm run dev
 ```
 
 El proyecto estará disponible en `http://localhost:5173`
+
+---
+
+## 🐳 Desarrollo local con Docker
+
+Entorno de pruebas **aislado de producción**: Supabase corriendo en Docker (con el CLI de Supabase), datos ficticios y un buzón local (Mailpit) donde llegan los emails, por ejemplo los de recuperación de contraseña. Nada de esto toca el proyecto real de Supabase.
+
+**Requisitos:** Docker Desktop en ejecución y el [CLI de Supabase](https://supabase.com/docs/guides/local-development/cli/getting-started).
+
+```bash
+npm run supabase:start   # levanta Supabase en Docker (la primera vez descarga imágenes)
+npm run docker:env       # genera .env.docker.local con la URL y la clave LOCAL
+npm run dev:docker       # front en modo "docker" -> http://127.0.0.1:5180
+```
+
+| Servicio | URL |
+|----------|-----|
+| App | http://127.0.0.1:5180 |
+| API de Supabase | http://127.0.0.1:56421 |
+| Studio | http://127.0.0.1:56423 |
+| Mailpit (emails enviados) | http://127.0.0.1:56424 |
+| Postgres | `postgresql://postgres:postgres@127.0.0.1:56422/postgres` |
+
+**Usuarios ficticios** (contraseña `Senha@Local123`): `admin@advocacia.test`, `advogado@advocacia.test` y `assistente@advocacia.test`.
+
+**Probar la recuperación de contraseña:** en `/login` → "Esqueceu sua senha?" → el email aparece en Mailpit → abrir el enlace → elegir la nueva contraseña.
+
+Otros comandos: `npm run supabase:status`, `npm run supabase:stop` y `npm run supabase:reset` (borra y recrea la BD local con el seed).
+
+Qué tener en cuenta:
+
+- El modo `docker` **se niega a arrancar** si `VITE_SUPABASE_URL` no apunta a `localhost`/`127.0.0.1`, así nunca toca producción. `npm run dev` sí usa `.env` (producción).
+- El esquema local (`supabase/migrations/20260101000000_baseline_aproximada.sql`) está reconstruido desde `database/` y es **aproximado**, no un dump de producción. Para tener paridad exacta, ejecutar (solo lectura y solo esquema, sin datos) `supabase login`, `supabase link --project-ref <ref>` y `supabase db dump --linked -f supabase/migrations/<fecha>_remote_schema.sql` (con `--dry-run` se ve antes el `pg_dump` que se ejecutaría) y reemplazar esa migración base.
+- Por defecto el front usa la clave `anon` local. El front actual llama a `supabase.auth.admin.*` desde el navegador (página Usuários) y la página pública Equipe lee `usuarios` sin sesión; ambas solo funcionan con la `service_role`, igual que en producción (y es un riesgo de seguridad). Solo para el entorno local: `npm run docker:env -- -ServiceRole`.
+- Los puertos `564xx` y `5180` se eligieron para no chocar con otros proyectos Supabase locales. Los servicios del CLI escuchan en todas las interfaces y Studio no tiene autenticación: usarlo solo en redes de confianza.
+- La plantilla del email de recuperación está en `supabase/templates/recovery.html` y se puede pegar tal cual en el panel de Supabase de producción.
 
 ---
 

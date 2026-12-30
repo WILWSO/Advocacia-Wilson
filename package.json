@@ -5,6 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:docker": "vite --mode docker --host 127.0.0.1 --port 5180 --strictPort",
+    "docker:env": "powershell -ExecutionPolicy Bypass -File ./scripts/configure-docker-env.ps1",
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:status": "supabase status",
+    "supabase:reset": "supabase db reset",
     "build": "npm run type-check && vite build",
     "build:packages": "npm run build --prefix packages/form-validation && npm run build --prefix packages/form-components",
     "lint": "eslint .",
