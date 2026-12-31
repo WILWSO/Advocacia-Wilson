@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
+import { AdminUsersService } from '../../services/adminUsersService'
 import { Usuario } from '../../types/usuario'
 import { DB_TABLES } from '../../config/database'
 import { ERROR_MESSAGES } from '../../config/messages'
@@ -43,14 +44,8 @@ export const useUsuarios = () => {
     setError(null)
     
     try {
-      // Crear usuario en Supabase Auth
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-        email: usuario.email,
-        password: usuario.password,
-        email_confirm: true
-      })
-
-      if (authError) throw authError
+      // Crear usuario en Supabase Auth (vía Edge Function: requiere privilegios de servidor)
+      const authUserId = await AdminUsersService.createAuthUser(usuario.email, usuario.password)
 
       // Esperar un momento antes del insert manual
       await new Promise(resolve => setTimeout(resolve, 100))
@@ -59,7 +54,7 @@ export const useUsuarios = () => {
       const { data, error: supabaseError } = await supabase
         .from(DB_TABLES.USUARIOS)
         .insert([{
-          id: authData.user.id,
+          id: authUserId,
           email: usuario.email,
           nome: usuario.nome,
           nome_completo: usuario.nome_completo || null,
@@ -88,7 +83,7 @@ export const useUsuarios = () => {
 
       if (supabaseError) {
         // Si falla la inserción en BD, eliminar el usuario de Auth
-        await supabase.auth.admin.deleteUser(authData.user.id)
+        await AdminUsersService.deleteAuthUser(authUserId)
         throw supabaseError
       }
 
@@ -129,12 +124,7 @@ export const useUsuarios = () => {
     setError(null)
     
     try {
-      const { error: authError } = await supabase.auth.admin.updateUserById(
-        userId,
-        { password: newPassword }
-      )
-
-      if (authError) throw authError
+      await AdminUsersService.updatePassword(userId, newPassword)
 
       return { error: null }
     } catch (err) {
@@ -148,16 +138,10 @@ export const useUsuarios = () => {
     setError(null)
     
     try {
-      // PASO 1: Intentar eliminar de Supabase Auth primero (manejar 404 silenciosamente)
-      try {
-        await supabase.auth.admin.deleteUser(id)
-      } catch (authError: any) {
-        // Solo lanzar el error si NO es 404 (usuario no encontrado en Auth)
-        if (authError?.status !== 404) {
-          throw authError
-        }
-        // Si es 404, el usuario no existe en Auth pero puede existir en la tabla
-        // Continuar con la eliminación de la tabla usuarios
+      // PASO 1: Eliminar de Supabase Auth primero (si ya no existe en Auth, se continúa)
+      const { notFound } = await AdminUsersService.deleteAuthUser(id)
+      if (notFound) {
+        // El usuario no existe en Auth pero puede existir en la tabla: continuar con la tabla usuarios
         console.warn(`🔄 Usuario ${id} no encontrado en Supabase Auth (404) - eliminando solo de la tabla usuarios. Esto es normal si el usuario fue eliminado previamente del sistema de autenticación.`)
       }
 

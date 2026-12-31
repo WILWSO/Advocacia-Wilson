@@ -139,7 +139,7 @@ cp .env.example .env
 
 # Editar .env con tus credenciales de Supabase
 # VITE_SUPABASE_URL=tu_url_aqui
-# VITE_SUPABASE_ANON_KEY=tu_key_aqui
+# VITE_SUPABASE_ANON_KEY=tu_clave_publicable_aqui   (sb_publishable_..., nunca la service_role)
 ```
 
 ### 4. Configurar Supabase
@@ -192,7 +192,8 @@ Qué tener en cuenta:
 
 - El modo `docker` **se niega a arrancar** si `VITE_SUPABASE_URL` no apunta a `localhost`/`127.0.0.1`, así nunca toca producción. `npm run dev` sí usa `.env` (producción).
 - El esquema local (`supabase/migrations/20260101000000_baseline_aproximada.sql`) está reconstruido desde `database/` y es **aproximado**, no un dump de producción. Para tener paridad exacta, ejecutar (solo lectura y solo esquema, sin datos) `supabase login`, `supabase link --project-ref <ref>` y `supabase db dump --linked -f supabase/migrations/<fecha>_remote_schema.sql` (con `--dry-run` se ve antes el `pg_dump` que se ejecutaría) y reemplazar esa migración base.
-- Por defecto el front usa la clave `anon` local. El front actual llama a `supabase.auth.admin.*` desde el navegador (página Usuários) y la página pública Equipe lee `usuarios` sin sesión; ambas solo funcionan con la `service_role`, igual que en producción (y es un riesgo de seguridad). Solo para el entorno local: `npm run docker:env -- -ServiceRole`.
+- Con `npm run docker:env` el front usa la clave **publicable** local (`sb_publishable_…`), el mismo tipo de clave que debe usar producción: nada del front necesita la `service_role`. Las operaciones administrativas (crear usuarios, cambiar la contraseña de otro, eliminar cuentas) pasan por la Edge Function `supabase/functions/admin-users`, que `supabase start` ya sirve en `http://127.0.0.1:56421/functions/v1/admin-users`. Ver [Acceso público y operaciones administrativas](#acceso-público-y-operaciones-administrativas).
+- El registro público está desactivado también en local (`enable_signup = false` en `supabase/config.toml`), igual que debe estar en producción: las cuentas se crean desde la página Usuários.
 - Los puertos `564xx` y `5180` se eligieron para no chocar con otros proyectos Supabase locales. Los servicios del CLI escuchan en todas las interfaces y Studio no tiene autenticación: usarlo solo en redes de confianza.
 - La plantilla del email de recuperación está en `supabase/templates/recovery.html` y se puede pegar tal cual en el panel de Supabase de producción.
 
@@ -206,11 +207,13 @@ Crea un archivo `.env` en la raíz del proyecto:
 
 ```env
 VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
-VITE_SUPABASE_ANON_KEY=tu_anon_key_aqui
+VITE_SUPABASE_ANON_KEY=sb_publishable_xxxxxxxxxxxxxxxxxxxx
 ```
 
 **Obtén estas credenciales en:**
-Supabase Dashboard → Settings → API
+Supabase Dashboard → Settings → API Keys
+
+> ⚠️ Usa **solo la clave publicable** (`sb_publishable_…`; en proyectos antiguos, la `anon`). Todo lo que empieza por `VITE_` termina en el JavaScript público del sitio, así que **nunca** pongas ahí la `service_role` ni una `secret key`: ignoran todas las políticas de seguridad (RLS). Por seguridad, `npm run dev` y `npm run build` se detienen con un error si detectan una de ellas en `VITE_SUPABASE_ANON_KEY`.
 
 ### Storage Buckets
 
@@ -315,6 +318,23 @@ El proyecto ha pasado una auditoría completa de seguridad:
 - ✅ Rate limiting implementado
 
 **Ver:** [docs/SECURITY_AUDIT.md](./docs/SECURITY_AUDIT.md)
+
+### Acceso público y operaciones administrativas
+
+El front se ejecuta en el navegador de cualquiera, por eso usa **solo la clave publicable** (rol `anon`; con sesión iniciada, el JWT del usuario). Lo que un visitante necesita se expone de forma mínima y explícita, y lo que exige privilegios de servidor va a una Edge Function:
+
+| Necesidad | Cómo se resuelve |
+|-----------|------------------|
+| Nombre del autor de un post (sin email) | Columna calculada `autor_nome` en `posts_sociais` |
+| Equipo y especialistas en la web pública | RPC `equipe_publica()`: solo los campos que la página Equipe ya muestra |
+| Likes de un post | RPC `ajustar_likes_post()`: +1/−1 atómico, solo posts publicados |
+| Contador de comentarios | Trigger en `comentarios_sociais` (recalcula los aprobados) |
+| Crear/eliminar cuentas y cambiar la contraseña de otro usuario | Edge Function `admin-users`: verifica el JWT y que el solicitante sea `admin` activo; la clave `secret` solo existe en el servidor |
+
+- SQL (aditivo e idempotente, el mismo archivo sirve en local y en el SQL Editor de producción): [`supabase/migrations/20260101000002_acesso_publico_sem_service_role.sql`](./supabase/migrations/20260101000002_acesso_publico_sem_service_role.sql)
+- Función: [`supabase/functions/admin-users/index.ts`](./supabase/functions/admin-users/index.ts). Se despliega con `supabase functions deploy admin-users --project-ref <ref>` o pegando el código en Dashboard → Edge Functions. Usa `SUPABASE_SECRET_KEYS` (variable que la plataforma inyecta); como alternativa explícita admite un secreto propio `ADMIN_USERS_SECRET_KEY`.
+- Diagnóstico de solo lectura de lo que `anon` puede hacer en un proyecto: [`database/diagnostico-seguranca-publica.sql`](./database/diagnostico-seguranca-publica.sql) (devuelve metadatos, nunca datos de usuarios o clientes).
+- Las políticas RLS asumen que toda cuenta de Supabase Auth es personal del despacho. Mantén **desactivado** el registro público (*Authentication → Sign In / Providers → Allow new users to sign up*) y los inicios de sesión anónimos, y revisa las cuentas existentes con [`database/diagnostico-auth-usuarios.sql`](./database/diagnostico-auth-usuarios.sql) (solo definiciones y conteos, sin emails).
 
 ### Roles y Permisos
 

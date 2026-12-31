@@ -12,7 +12,7 @@ import { ERROR_MESSAGES } from '../config/messages';
  * Obtiene el nombre de display del usuario
  * Concatena título + nome para login, con fallback a email
  */
-export const getUserDisplayName = (user: Usuario | null): string => {
+export const getUserDisplayName = (user: Pick<Usuario, 'titulo' | 'nome' | 'email'> | null): string => {
   if (!user) return '';
   
   // Concatenar título con nome si ambos existen

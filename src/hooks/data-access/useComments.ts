@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { DB_TABLES } from '../../config/database';
 import type { Comentario } from '../../types/post';
 
 /**
@@ -20,7 +21,7 @@ export const useComments = (postId: string, autoApprove = false) => {
     setLoadingComments(true);
     try {
       const { data, error } = await supabase
-        .from('comentarios_posts_social')
+        .from(DB_TABLES.COMENTARIOS)
         .select('*')
         .eq('post_id', postId)
         .eq('aprovado', true)
@@ -53,7 +54,7 @@ export const useComments = (postId: string, autoApprove = false) => {
     setSubmittingComment(true);
     try {
       const { data, error } = await supabase
-        .from('comentarios_posts_social')
+        .from(DB_TABLES.COMENTARIOS)
         .insert({
           post_id: postId,
           autor_nome: autorNome.trim(),

@@ -3,6 +3,20 @@ import { Post } from '../types/post';
 import { DB_TABLES } from '../config/database';
 
 /**
+ * "autor_nome" é uma coluna calculada no banco (migração acesso_publico_sem_service_role):
+ * devolve só o nome do autor, sem e-mail, e funciona também para visitantes (que não leem `usuarios`).
+ */
+const POST_COLUMNS = '*, autor_nome';
+const DEFAULT_AUTHOR = 'Santos & Nascimento';
+
+type PostRow = Omit<Post, 'autor'> & { autor: string; autor_nome: string | null };
+
+const toPost = ({ autor_nome, ...row }: PostRow): Post => ({
+  ...row,
+  autor: autor_nome ? { nome: autor_nome } : DEFAULT_AUTHOR
+});
+
+/**
  * PostsService - Single Source of Truth para acceso a datos de posts_sociais
  * Centraliza todas las operaciones CRUD para mantener SSoT
  */
@@ -15,21 +29,12 @@ export class PostsService {
     try {
       const { data, error } = await supabase
         .from(DB_TABLES.POSTS)
-        .select(`
-          *,
-          autor:usuarios(nome, email)
-        `)
+        .select(POST_COLUMNS)
         .order('data_criacao', { ascending: false });
 
       if (error) throw error;
 
-      // Transformar datos para mantener compatibilidad con tipo Post
-      const postsTransformados = (data || []).map((post: any) => ({
-        ...post,
-        autor: post.autor || post.autor_id
-      }));
-
-      return postsTransformados as Post[];
+      return ((data || []) as unknown as PostRow[]).map(toPost);
     } catch (error) {
       console.error('Error fetching all posts:', error);
       throw error;
@@ -44,7 +49,7 @@ export class PostsService {
     try {
       let query = supabase
         .from(DB_TABLES.POSTS)
-        .select('*')
+        .select(POST_COLUMNS)
         .eq('publicado', true)
         .order('data_criacao', { ascending: false });
 
@@ -55,7 +60,7 @@ export class PostsService {
       const { data, error } = await query;
 
       if (error) throw error;
-      return (data || []) as Post[];
+      return ((data || []) as unknown as PostRow[]).map(toPost);
     } catch (error) {
       console.error('Error fetching published posts:', error);
       throw error;
@@ -70,7 +75,7 @@ export class PostsService {
     try {
       let query = supabase
         .from(DB_TABLES.POSTS)
-        .select('*')
+        .select(POST_COLUMNS)
         .eq('publicado', true)
         .eq('destaque', true)
         .order('data_criacao', { ascending: false });
@@ -82,7 +87,7 @@ export class PostsService {
       const { data, error } = await query;
 
       if (error) throw error;
-      return (data || []) as Post[];
+      return ((data || []) as unknown as PostRow[]).map(toPost);
     } catch (error) {
       console.error('Error fetching featured posts:', error);
       throw error;
@@ -188,42 +193,24 @@ export class PostsService {
   }
 
   /**
-   * Actualiza solo el contador de likes de un post
-   * Usado en páginas públicas sin autenticación
+   * Suma o resta un like de forma atómica (la RPC solo actúa sobre posts publicados)
+   * Usado en páginas públicas sin autenticación; devuelve el total actual
    */
-  static async updateLikes(id: string, likes: number): Promise<void> {
+  static async adjustLikes(id: string, delta: 1 | -1): Promise<number | null> {
     try {
-      const { error } = await supabase
-        .from(DB_TABLES.POSTS)
-        .update({ likes: Math.max(0, likes) })
-        .eq('id', id);
+      const { data, error } = await supabase.rpc('ajustar_likes_post', {
+        p_post_id: id,
+        p_delta: delta
+      });
 
       if (error) {
         console.error('Error al actualizar likes:', error);
         throw error;
       }
+
+      return data as number | null;
     } catch (error) {
       console.error('Error updating likes:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Actualiza solo el contador de comentarios de un post
-   */
-  static async updateComments(id: string, comentarios: number): Promise<void> {
-    try {
-      const { error } = await supabase
-        .from(DB_TABLES.POSTS)
-        .update({ comentarios })
-        .eq('id', id);
-
-      if (error) {
-        console.error('Error al actualizar comentarios:', error);
-        throw error;
-      }
-    } catch (error) {
-      console.error('Error updating comments:', error);
       throw error;
     }
   }

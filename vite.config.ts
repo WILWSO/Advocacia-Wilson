@@ -2,6 +2,34 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
+ * Tudo que começa com VITE_ vai para o JavaScript público do site, então a chave do Supabase
+ * só pode ser a pública (publishable ou anon). Interrompe o build/servidor se for uma chave com
+ * privilégios (service_role ou secret): ela ignora o RLS e dá acesso total aos dados.
+ */
+const assertPublicSupabaseKey = (mode: string): void => {
+  const { VITE_SUPABASE_ANON_KEY: key = '' } = loadEnv(mode, process.cwd(), 'VITE_');
+  const parts = key.split('.');
+  let privileged = key.startsWith('sb_secret_');
+
+  if (!privileged && parts.length === 3) {
+    try {
+      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+      privileged = payload?.role === 'service_role';
+    } catch {
+      // Não é um JWT legível: não há como saber se tem privilégios, segue
+    }
+  }
+
+  if (privileged) {
+    throw new Error(
+      'VITE_SUPABASE_ANON_KEY contém uma chave com privilégios (service_role / secret) e iria para o ' +
+      'JavaScript público do site. Use a chave publicável (sb_publishable_...): Supabase > Settings > API Keys. ' +
+      'No Vercel, troque também a variável em Project Settings > Environment Variables.'
+    );
+  }
+};
+
+/**
  * Origem do Supabase local (Docker), p.ex. http://127.0.0.1:56421, ou '' se o front não aponta para ele.
  * "https:" não cobre http, então a CSP precisa liberá-la explicitamente.
  *
@@ -24,6 +52,7 @@ const getLocalSupabaseOrigin = (mode: string): string => {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
+  assertPublicSupabaseKey(mode);
   const supabaseLocal = getLocalSupabaseOrigin(mode);
   // Fontes extras da CSP (vazias quando o front não usa o Supabase local)
   const connectSrcLocal = supabaseLocal ? ` ${supabaseLocal} ${supabaseLocal.replace(/^http/, 'ws')}` : '';

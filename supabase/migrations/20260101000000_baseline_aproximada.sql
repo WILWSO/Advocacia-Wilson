@@ -488,9 +488,10 @@ create policy "posts_delete_policy" on public.posts_sociais
   );
 
 -- ---------------------------------------------------------------------
--- comentarios_posts_social (leitura pública dos aprovados, criação pública, gestão por admin)
+-- comentarios_sociais (leitura pública dos aprovados, criação pública, gestão por admin)
+-- Em produção a tabela chama-se comentarios_sociais (migration-2025-01-29-complete.sql a renomeou)
 -- ---------------------------------------------------------------------
-create table public.comentarios_posts_social (
+create table public.comentarios_sociais (
   id uuid primary key default gen_random_uuid(),
   post_id uuid not null references public.posts_sociais (id) on delete cascade,
   autor_nome varchar(255) not null,
@@ -498,23 +499,23 @@ create table public.comentarios_posts_social (
   comentario text not null,
   data_criacao timestamptz default now(),
   aprovado boolean default true,
-  constraint comentarios_posts_social_comentario_check
+  constraint comentarios_sociais_comentario_check
     check (char_length(comentario) >= 1 and char_length(comentario) <= 1000)
 );
 
-create index idx_comentarios_post_id on public.comentarios_posts_social (post_id);
-create index idx_comentarios_data_criacao on public.comentarios_posts_social (data_criacao desc);
-create index idx_comentarios_aprovado on public.comentarios_posts_social (aprovado);
+create index idx_comentarios_sociais_post_id on public.comentarios_sociais (post_id);
+create index idx_comentarios_sociais_data_criacao on public.comentarios_sociais (data_criacao desc);
+create index idx_comentarios_sociais_aprovado on public.comentarios_sociais (aprovado);
 
-alter table public.comentarios_posts_social enable row level security;
+alter table public.comentarios_sociais enable row level security;
 
-create policy "Comentários aprovados são visíveis para todos" on public.comentarios_posts_social
+create policy "Comentários aprovados são visíveis para todos" on public.comentarios_sociais
   for select using (aprovado = true);
 
-create policy "Qualquer pessoa pode criar comentários" on public.comentarios_posts_social
+create policy "Qualquer pessoa pode criar comentários" on public.comentarios_sociais
   for insert with check (true);
 
-create policy "Apenas admins podem atualizar comentários" on public.comentarios_posts_social
+create policy "Apenas admins podem atualizar comentários" on public.comentarios_sociais
   for update using (
     exists (
       select 1 from public.usuarios
@@ -522,7 +523,7 @@ create policy "Apenas admins podem atualizar comentários" on public.comentarios
     )
   );
 
-create policy "Apenas admins podem deletar comentários" on public.comentarios_posts_social
+create policy "Apenas admins podem deletar comentários" on public.comentarios_sociais
   for delete using (
     exists (
       select 1 from public.usuarios
@@ -564,5 +565,5 @@ create policy "Apenas admins podem ver audit log" on public.audit_log
     exists (select 1 from public.usuarios where usuarios.id = auth.uid() and usuarios.role = 'admin')
   );
 
-create policy "Sistema pode inserir no audit log" on public.audit_log
+create policy "Sistema pode insertar en audit log" on public.audit_log
   for insert with check (true);

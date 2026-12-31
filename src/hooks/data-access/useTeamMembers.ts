@@ -3,12 +3,24 @@
  * Filtra usuarios según reglas específicas:
  * - Especialistas: ativo=true AND posicao='Socio'
  * - Equipe: ativo=true AND equipe=true
+ *
+ * Lee la RPC pública `equipe_publica` (solo los campos que la página Equipe muestra):
+ * los visitantes no tienen acceso directo a la tabla `usuarios`.
  */
 
-import { useMemo, useEffect } from 'react';
-import { useUsuarios } from './useUsuarios';
+import { useMemo, useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase';
 import type { Usuario } from '../../types/usuario';
 import { getUserDisplayName } from '../../utils/authHelpers';
+import { ERROR_MESSAGES } from '../../config/messages';
+
+/**
+ * Campos que devuelve la RPC `equipe_publica`
+ */
+type MiembroPublico = Pick<
+  Usuario,
+  'id' | 'email' | 'titulo' | 'nome' | 'posicao' | 'educacao' | 'especialidades' | 'bio' | 'redes_sociais' | 'whatsapp' | 'ativo' | 'equipe'
+>;
 
 /**
  * Interface para el formato esperado por TeamCard
@@ -47,9 +59,9 @@ const IMAGE_MAP: Record<string, string[]> = {
 };
 
 /**
- * Adapter que convierte Usuario de BD al formato TeamMember
+ * Adapter que convierte el miembro público de BD al formato TeamMember
  */
-const adaptUsuarioToTeamMember = (usuario: Usuario): TeamMember => {
+const adaptUsuarioToTeamMember = (usuario: MiembroPublico): TeamMember => {
   const images = IMAGE_MAP[usuario.email] || IMAGE_MAP.default;
   
 
@@ -76,15 +88,34 @@ const adaptUsuarioToTeamMember = (usuario: Usuario): TeamMember => {
  * Hook principal que proporciona datos de equipo filtrados
  */
 export const useTeamMembers = () => {
-  const { usuarios, loading, error, fetchUsuarios } = useUsuarios();
+  const [usuarios, setUsuarios] = useState<MiembroPublico[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Asegurarse de que se cargen todos los usuarios al montar
   useEffect(() => {
-    fetchUsuarios(true); // Incluir usuarios inactivos para filtrar correctamente
-  }, [fetchUsuarios]);
+    let cancelled = false;
+
+    const loadTeam = async () => {
+      const { data, error: rpcError } = await supabase.rpc('equipe_publica');
+      if (cancelled) return;
+
+      if (rpcError) {
+        setError(rpcError.message || ERROR_MESSAGES.usuarios.LOAD_ERROR);
+      } else {
+        setUsuarios((data ?? []) as MiembroPublico[]);
+      }
+      setLoading(false);
+    };
+
+    loadTeam();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const teamData = useMemo(() => {
-    if (!usuarios || loading) {
+    if (loading) {
       return {
         especialistas: [],
         equipe: [],
@@ -118,9 +149,9 @@ export const useTeamMembers = () => {
       equipe,
       todosUsuarios,
       loading: false,
-      error: null
+      error
     };
-  }, [usuarios, loading, error, usuarios?.length]);
+  }, [usuarios, loading, error]);
 
   return teamData;
 };

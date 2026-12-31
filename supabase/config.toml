@@ -195,7 +195,9 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
-enable_signup = true
+# Desligado, igual que "Allow new users to sign up" = OFF em produção: as políticas RLS tratam todo
+# usuário autenticado como equipe do escritório, então as contas só nascem pelo admin (admin-users).
+enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
@@ -399,18 +401,23 @@ authorization_url_path = "/oauth/consent"
 allow_dynamic_registration = false
 
 [edge_runtime]
-enabled = false
+enabled = true
 # Supported request policies: `oneshot`, `per_worker`.
 # `per_worker` (default) — enables hot reload during local development.
 # `oneshot` — fallback mode if hot reload causes issues (e.g. in large repos or with symlinks).
 policy = "per_worker"
 # Port to attach the Chrome inspector for debugging edge functions.
-inspector_port = 8083
+inspector_port = 56425
 # The Deno major version to use.
 deno_version = 2
 
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
+
+# Administração de contas de login (criar usuário, trocar senha de outro, excluir).
+# O JWT é verificado pela plataforma e, além disso, a função exige que seja de um admin ativo.
+[functions.admin-users]
+verify_jwt = true
 
 [analytics]
 enabled = false

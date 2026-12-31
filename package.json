@@ -10,7 +10,7 @@
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "supabase:status": "supabase status",
-    "supabase:reset": "supabase db reset",
+    "supabase:reset": "supabase db reset --local",
     "build": "npm run type-check && vite build",
     "build:packages": "npm run build --prefix packages/form-validation && npm run build --prefix packages/form-components",
     "lint": "eslint .",

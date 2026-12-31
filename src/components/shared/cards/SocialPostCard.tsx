@@ -21,7 +21,6 @@ import { formatDateTimeLong } from '../../../utils/dateUtils';
 import { extractYouTubeId, getYouTubeEmbedUrl } from '../../../utils/youtubeUtils';
 import { EXTERNAL_COMPONENT_CLASSES } from '../../../config/theme';
 import { useComments } from '../../../hooks/data-access/useComments';
-import { PostsService } from '../../../services/postsService';
 import type { Post } from '../../../types/post';
 
 /**
@@ -117,7 +116,6 @@ export const SocialPostCard: React.FC<SocialPostCardProps> = ({
     const result = await submitComment(commentAuthor.trim(), newComment.trim());
     if (result.success) {
       setNewComment('');
-      await PostsService.updateComments(post.id!, comentarios.length);
     }
   };
 

@@ -5,20 +5,21 @@ import { ERROR_MESSAGES } from '../../config/messages'
 
 /**
  * Hook para gerenciar posts sociais
+ * @param publicadosOnly - true na página pública: busca só os posts publicados (nunca rascunhos)
  * @returns Objeto contendo lista de posts, loading, error e métodos CRUD
  */
-export const usePosts = () => {
+export const usePosts = (publicadosOnly = false) => {
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const fetchPosts = useCallback(async (publicadosOnly = false) => {
+  const fetchPosts = useCallback(async (onlyPublished = publicadosOnly) => {
     setLoading(true)
     setError(null)
 
     try {
       // ✅ SSoT: Usa PostsService en lugar de queries directas
-      const data = publicadosOnly 
+      const data = onlyPublished 
         ? await PostsService.getPublishedPosts()
         : await PostsService.getAllPosts();
 
@@ -28,7 +29,7 @@ export const usePosts = () => {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [publicadosOnly])
 
   const createPost = useCallback(async (post: Omit<Post, 'id' | 'data_criacao' | 'data_atualizacao'>) => {
     setError(null)

@@ -20,7 +20,7 @@ import type { Post } from '../types/post';
 
 const SocialPublicPage: React.FC = () => {
   const { isAuthenticated, user } = useAuthLogin();
-  const { posts, loading, error, fetchPosts } = usePostsPublicos();
+  const { posts, loading, error, fetchPosts } = usePostsPublicos(true);
   const { success } = useNotification();
   
   // SEO centralizado (SSoT para eliminação de configuração dispersa)
@@ -60,8 +60,7 @@ const SocialPublicPage: React.FC = () => {
 
   const handleLike = async (postId: string) => {
     const isCurrentlyLiked = likedPosts.has(postId);
-    const post = posts.find(p => p.id === postId);
-    if (!post) return;
+    if (!posts.some(p => p.id === postId)) return;
 
     // Optimistic update
     setLikedPosts(prev => {
@@ -76,10 +75,8 @@ const SocialPublicPage: React.FC = () => {
 
     // Update in database
     try {
-      const newLikes = isCurrentlyLiked ? post.likes - 1 : post.likes + 1;
-      
-      // ✅ SSoT: Usa PostsService en lugar de query directa
-      await PostsService.updateLikes(postId, newLikes);
+      // ✅ SSoT: Usa PostsService en lugar de query directa (+1/-1 atómico en el servidor)
+      await PostsService.adjustLikes(postId, isCurrentlyLiked ? -1 : 1);
     } catch (err) {
       console.error('Error al actualizar likes:', err);
       // Revert optimistic update on error
